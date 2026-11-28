@@ -89,7 +89,7 @@ func NewRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "hodoo",
 		Short:         "Odoo 19 JSON-2 CLI",
-		Version:       appVersion,
+		Version:       fullVersion(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}

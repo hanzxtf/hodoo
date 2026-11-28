@@ -4,23 +4,57 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	"github.com/hanzxtf/hodoo/internal/odoo"
 	"github.com/hanzxtf/hodoo/internal/output"
 	"github.com/spf13/cobra"
 )
 
-const appVersion = "0.2.0-go"
+// Version is overridden at release build time via -ldflags "-X github.com/hanzxtf/hodoo/internal/cli.Version=v0.3.0".
+var Version = "dev"
+
+// fullVersion returns "<version> (<short-sha>[+dirty])" using ldflags and runtime/debug.ReadBuildInfo.
+func fullVersion() string {
+	ver := Version
+	var rev string
+	var dirty bool
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if ver == "dev" && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			ver = info.Main.Version
+		}
+		for _, s := range info.Settings {
+			switch s.Key {
+			case "vcs.revision":
+				if len(s.Value) >= 7 {
+					rev = s.Value[:7]
+				} else {
+					rev = s.Value
+				}
+			case "vcs.modified":
+				dirty = s.Value == "true"
+			}
+		}
+	}
+	if rev != "" {
+		if dirty {
+			rev += "+dirty"
+		}
+		return fmt.Sprintf("%s (%s)", ver, rev)
+	}
+	return ver
+}
 
 func newSelfVersionCmd(app *App) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Show hodoo's own version",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			v := fullVersion()
 			if app.mode() == output.ModeJSON {
-				return output.PrintJSON(os.Stdout, map[string]string{"version": appVersion})
+				return output.PrintJSON(os.Stdout, map[string]string{"version": v})
 			}
-			fmt.Println("hodoo", appVersion)
+			fmt.Println("hodoo", v)
 			return nil
 		},
 	}

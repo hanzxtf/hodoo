@@ -31,9 +31,9 @@ check:
 test:
     go test ./...
 
-# Release build (stripped static binary)
+# Release build (stripped static binary with git tag version)
 prod-build:
-    CGO_ENABLED=0 go build -ldflags="-s -w" -o {{ bin }} .
+    CGO_ENABLED=0 go build -ldflags="-s -w -X github.com/hanzxtf/hodoo/internal/cli.Version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o {{ bin }} .
 
 # Install the release binary onto PATH: needs root for /usr/local/bin
 install prefix="/usr/local/bin": prod-build
