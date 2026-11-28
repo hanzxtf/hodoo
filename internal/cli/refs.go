@@ -20,7 +20,7 @@ func ResolveID(ctx context.Context, c *odoo.Client, model, ref string, extraDoma
 		ID   int64  `json:"id"`
 		Name string `json:"name"`
 	}
-	matches, err := odoo.SearchRead[named](ctx, c, model, domain, []string{"id", "name"}, 10, "id asc")
+	matches, err := odoo.SearchRead[named](ctx, c, model, domain, []string{"id", "name"}, 10, 0, "id asc")
 	if err != nil {
 		return 0, err
 	}
@@ -70,7 +70,7 @@ func ResolveUser(ctx context.Context, c *odoo.Client, ref string) (int64, error)
 		Login string `json:"login"`
 	}
 	domain := []any{"|", []any{"login", "=ilike", ref}, []any{"name", "ilike", ref}}
-	matches, err := odoo.SearchRead[userRow](ctx, c, "res.users", domain, []string{"id", "name", "login"}, 10, "id asc")
+	matches, err := odoo.SearchRead[userRow](ctx, c, "res.users", domain, []string{"id", "name", "login"}, 10, 0, "id asc")
 	if err != nil {
 		return 0, err
 	}
@@ -106,7 +106,7 @@ func ResolveOrCreateTag(ctx context.Context, c *odoo.Client, ref string, dryRun 
 	if id, err := strconv.ParseInt(ref, 10, 64); err == nil && id > 0 {
 		return id, false, nil
 	}
-	matches, err := odoo.SearchRead[odoo.Tag](ctx, c, "project.tags", []any{[]any{"name", "=ilike", ref}}, []string{"id", "name"}, 2, "id asc")
+	matches, err := odoo.SearchRead[odoo.Tag](ctx, c, "project.tags", []any{[]any{"name", "=ilike", ref}}, []string{"id", "name"}, 2, 0, "id asc")
 	if err != nil {
 		return 0, false, err
 	}

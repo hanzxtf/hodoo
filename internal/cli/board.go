@@ -39,7 +39,7 @@ func newBoardCmd(app *App) *cobra.Command {
 				}
 				domain = append(domain, []any{"user_ids", "in", []int64{uid}})
 			}
-			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", domain, taskFields, 0, "stage_id asc, date_deadline asc, id asc")
+			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", domain, taskFields, 0, 0, "stage_id asc, date_deadline asc, id asc")
 			if err != nil {
 				return err
 			}

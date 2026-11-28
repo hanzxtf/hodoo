@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -89,11 +90,10 @@ func newProjectLsCmd(app *App) *cobra.Command {
 			if order == "" {
 				order = "id asc"
 			}
-			projects, err := odoo.SearchRead[odoo.Project](cmd.Context(), c, "project.project", domain, projectFields, limit, order)
+			projects, err := odoo.SearchRead[odoo.Project](cmd.Context(), c, "project.project", domain, projectFields, limit, offset, order)
 			if err != nil {
 				return err
 			}
-			_ = offset // reserved for future offset param in SearchRead
 			if app.mode() == output.ModeJSON {
 				return output.PrintJSON(os.Stdout, projects)
 			}
@@ -141,7 +141,7 @@ func newProjectShowCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			projs, err := odoo.SearchRead[odoo.Project](cmd.Context(), c, "project.project", []any{[]any{"id", "=", id}}, projectFields, 1, "")
+			projs, err := odoo.SearchRead[odoo.Project](cmd.Context(), c, "project.project", []any{[]any{"id", "=", id}}, projectFields, 1, 0, "")
 			if err != nil {
 				return err
 			}
@@ -298,8 +298,12 @@ func newProjectCreateCmd(app *App) *cobra.Command {
 				if app.DryRun {
 					return output.PrintJSON(os.Stdout, map[string]any{"dry_run": true, "model": "project.project", "template": tid, "vals": vals})
 				}
-				var newID int64
-				if err := c.Call(cmd.Context(), "project.project", "action_create_from_template", map[string]any{"ids": []int64{tid}, "vals": vals}, &newID); err != nil {
+				var rawID json.RawMessage
+				if err := c.Call(cmd.Context(), "project.project", "action_create_from_template", map[string]any{"ids": []int64{tid}, "vals": vals}, &rawID); err != nil {
+					return err
+				}
+				newID, err := odoo.DecodeSingleID(rawID)
+				if err != nil {
 					return err
 				}
 				if app.mode() == output.ModeJSON {
@@ -351,6 +355,9 @@ func newProjectUpdateCmd(app *App) *cobra.Command {
 			vals, err := f.toVals(cmd, c, app.DryRun)
 			if err != nil {
 				return err
+			}
+			if len(vals) == 0 {
+				return &odoo.Error{Kind: odoo.KindConfig, Message: "no fields to update"}
 			}
 			if app.DryRun {
 				return output.PrintJSON(os.Stdout, map[string]any{"dry_run": true, "model": "project.project", "id": id, "vals": vals})
@@ -519,7 +526,7 @@ func newProjectStagesCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			stages, err := odoo.SearchRead[odoo.ProjectStage](cmd.Context(), c, "project.project.stage", nil, []string{"id", "name", "sequence", "fold"}, limit, "sequence asc")
+			stages, err := odoo.SearchRead[odoo.ProjectStage](cmd.Context(), c, "project.project.stage", nil, []string{"id", "name", "sequence", "fold"}, limit, 0, "sequence asc")
 			if err != nil {
 				return err
 			}
@@ -673,7 +680,7 @@ func newProjectTaskStagesCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			stages, err := odoo.SearchRead[odoo.TaskStage](cmd.Context(), c, "project.task.type", []any{[]any{"project_ids", "in", []int64{pid}}}, []string{"id", "name", "sequence", "fold", "project_ids"}, 0, "sequence asc")
+			stages, err := odoo.SearchRead[odoo.TaskStage](cmd.Context(), c, "project.task.type", []any{[]any{"project_ids", "in", []int64{pid}}}, []string{"id", "name", "sequence", "fold", "project_ids"}, 0, 0, "sequence asc")
 			if err != nil {
 				return err
 			}

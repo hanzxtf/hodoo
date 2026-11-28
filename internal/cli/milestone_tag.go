@@ -38,7 +38,7 @@ func newMilestoneLsCmd(app *App) *cobra.Command {
 			}
 			ms, err := odoo.SearchRead[odoo.Milestone](cmd.Context(), c, "project.milestone",
 				[]any{[]any{"project_id", "=", pid}},
-				[]string{"id", "name", "project_id", "deadline", "is_reached"}, 0, "deadline asc, id asc")
+				[]string{"id", "name", "project_id", "deadline", "is_reached"}, 0, 0, "deadline asc, id asc")
 			if err != nil {
 				return err
 			}
@@ -192,7 +192,7 @@ func newTagCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			tags, err := odoo.SearchRead[odoo.Tag](cmd.Context(), c, "project.tags", nil, []string{"id", "name", "color"}, 0, "name asc")
+			tags, err := odoo.SearchRead[odoo.Tag](cmd.Context(), c, "project.tags", nil, []string{"id", "name", "color"}, 0, 0, "name asc")
 			if err != nil {
 				return err
 			}

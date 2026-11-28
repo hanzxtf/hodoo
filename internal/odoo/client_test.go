@@ -58,7 +58,7 @@ func TestClientRetryReadOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	projects, err := SearchRead[Project](context.Background(), c, "project.project", nil, []string{"id", "name"}, 10, "")
+	projects, err := SearchRead[Project](context.Background(), c, "project.project", nil, []string{"id", "name"}, 10, 0, "")
 	if err != nil {
 		t.Fatalf("SearchRead: %v", err)
 	}

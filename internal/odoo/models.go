@@ -1,7 +1,9 @@
 package odoo
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 )
 
@@ -141,8 +143,8 @@ var VisibilityToOdoo = map[string]string{
 	"portal":        "portal",
 }
 
-// SearchRead runs <model>/search_read with explicit fields, domain, limit, and order.
-func SearchRead[T any](ctx context.Context, c *Client, model string, domain []any, fields []string, limit int, order string) ([]T, error) {
+// SearchRead runs <model>/search_read with explicit fields, domain, limit, offset, and order.
+func SearchRead[T any](ctx context.Context, c *Client, model string, domain []any, fields []string, limit, offset int, order string) ([]T, error) {
 	if domain == nil {
 		domain = []any{}
 	}
@@ -152,6 +154,9 @@ func SearchRead[T any](ctx context.Context, c *Client, model string, domain []an
 	}
 	if limit > 0 {
 		body["limit"] = limit
+	}
+	if offset > 0 {
+		body["offset"] = offset
 	}
 	if order != "" {
 		body["order"] = order
@@ -203,6 +208,26 @@ func Unlink(ctx context.Context, c *Client, model string, ids []int64) error {
 	return c.Call(ctx, model, "unlink", body, nil)
 }
 
+// DecodeSingleID decodes an Odoo JSON-2 response that may be either an int64 or [int64].
+func DecodeSingleID(raw json.RawMessage) (int64, error) {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) > 0 && raw[0] == '[' {
+		var ids []int64
+		if err := json.Unmarshal(raw, &ids); err != nil {
+			return 0, err
+		}
+		if len(ids) == 0 {
+			return 0, &Error{Kind: KindDecode, Message: "expected non-empty id list"}
+		}
+		return ids[0], nil
+	}
+	var id int64
+	if err := json.Unmarshal(raw, &id); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
 // MessagePost posts a comment or internal note on a record's chatter.
 func MessagePost(ctx context.Context, c *Client, model string, id int64, bodyText string, internal bool) (int64, error) {
 	subtype := "mail.mt_comment"
@@ -215,11 +240,11 @@ func MessagePost(ctx context.Context, c *Client, model string, id int64, bodyTex
 		"message_type":  "comment",
 		"subtype_xmlid": subtype,
 	}
-	var msgID int64
-	if err := c.Call(ctx, model, "message_post", payload, &msgID); err != nil {
+	var raw json.RawMessage
+	if err := c.Call(ctx, model, "message_post", payload, &raw); err != nil {
 		return 0, err
 	}
-	return msgID, nil
+	return DecodeSingleID(raw)
 }
 
 // MapEnum resolves a CLI enum string through m or returns a KindConfig error.

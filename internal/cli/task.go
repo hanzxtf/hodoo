@@ -118,11 +118,10 @@ func newTaskLsCmd(app *App) *cobra.Command {
 			if order == "" {
 				order = "date_deadline asc, id asc"
 			}
-			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", domain, taskFields, limit, order)
+			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", domain, taskFields, limit, offset, order)
 			if err != nil {
 				return err
 			}
-			_ = offset
 			if app.mode() == output.ModeJSON {
 				return output.PrintJSON(os.Stdout, tasks)
 			}
@@ -173,7 +172,7 @@ func newTaskShowCmd(app *App) *cobra.Command {
 				return err
 			}
 			fields := append(append([]string{}, taskFields...), "description")
-			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", []any{[]any{"id", "=", id}}, fields, 1, "")
+			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", []any{[]any{"id", "=", id}}, fields, 1, 0, "")
 			if err != nil {
 				return err
 			}
@@ -411,6 +410,9 @@ func newTaskUpdateCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if len(vals) == 0 {
+				return &odoo.Error{Kind: odoo.KindConfig, Message: "no fields to update"}
+			}
 			if app.DryRun {
 				return output.PrintJSON(os.Stdout, map[string]any{"dry_run": true, "model": "project.task", "id": id, "vals": vals})
 			}
@@ -419,7 +421,7 @@ func newTaskUpdateCmd(app *App) *cobra.Command {
 			}
 			// Warn if Odoo's compute overrode a requested state (e.g. open blockers -> 04_waiting_normal).
 			if wantState, ok := vals["state"].(string); ok && !app.Quiet {
-				after, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", []any{[]any{"id", "=", id}}, []string{"state"}, 1, "")
+				after, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", []any{[]any{"id", "=", id}}, []string{"state"}, 1, 0, "")
 				if err == nil && len(after) == 1 && string(after[0].State) != wantState {
 					fmt.Fprintf(os.Stderr, "note: task %d state is %s (requested %s; open dependencies force waiting)\n", id, after[0].State, wantState)
 				}
@@ -559,7 +561,7 @@ func newTaskMessagesCmd(app *App) *cobra.Command {
 			}
 			msgs, err := odoo.SearchRead[odoo.ChatterMessage](cmd.Context(), c, "mail.message",
 				[]any{[]any{"model", "=", "project.task"}, []any{"res_id", "=", id}},
-				[]string{"id", "date", "author_id", "body", "message_type", "subtype_id"}, limit, "id asc")
+				[]string{"id", "date", "author_id", "body", "message_type", "subtype_id"}, limit, 0, "id asc")
 			if err != nil {
 				return err
 			}
@@ -592,7 +594,7 @@ func newTaskDepsCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", []any{[]any{"id", "=", id}}, []string{"id", "name", "depend_on_ids", "dependent_ids"}, 1, "")
+			tasks, err := odoo.SearchRead[odoo.Task](cmd.Context(), c, "project.task", []any{[]any{"id", "=", id}}, []string{"id", "name", "depend_on_ids", "dependent_ids"}, 1, 0, "")
 			if err != nil {
 				return err
 			}
