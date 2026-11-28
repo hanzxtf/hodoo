@@ -20,10 +20,11 @@ build:
 run *ARGS: build
     @if [ "${1:-}" = "--" ]; then shift; fi; {{ bin }} "$@"
 
-# Formatting, vet, and offline tests
+# Formatting, vet, staticcheck, and offline tests
 check:
     gofmt -l .
     go vet ./...
+    go tool staticcheck ./...
     go test ./...
 
 # The offline test suite alone
