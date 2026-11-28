@@ -9,16 +9,20 @@ import (
 
 // VersionInfo is returned by GET /web/version.
 type VersionInfo struct {
-	ServerVersion string `json:"server_version"`
-	ServerSerie   string `json:"server_serie"`
+	Version     string `json:"version"`
+	VersionInfo []any  `json:"version_info"`
 }
 
-// WhoamiInfo is returned by res.users/context_get.
+// WhoamiInfo combines res.users/context_get, res.users/read, and /web/version.
 type WhoamiInfo struct {
-	UID  int64  `json:"uid"`
-	Name string `json:"name,omitempty"`
-	Lang string `json:"lang,omitempty"`
-	TZ   string `json:"tz,omitempty"`
+	UID     int64      `json:"uid"`
+	Name    string     `json:"name,omitempty"`
+	Login   string     `json:"login,omitempty"`
+	Email   OdooString `json:"email,omitempty"`
+	Lang    string     `json:"lang,omitempty"`
+	TZ      string     `json:"tz,omitempty"`
+	URL     string     `json:"url,omitempty"`
+	Version string     `json:"version,omitempty"`
 }
 
 // Project maps to Odoo's project.project model.
@@ -262,9 +266,31 @@ func (c *Client) Version(ctx context.Context) (VersionInfo, error) {
 	return v, err
 }
 
-// Whoami calls res.users/context_get to verify URL, cert, and API key.
+// Whoami calls res.users/context_get, res.users/read, and /web/version to identify user and server.
 func (c *Client) Whoami(ctx context.Context) (WhoamiInfo, error) {
 	var w WhoamiInfo
-	err := c.Call(ctx, "res.users", "context_get", nil, &w)
-	return w, err
+	if err := c.Call(ctx, "res.users", "context_get", nil, &w); err != nil {
+		return w, err
+	}
+	w.URL = c.BaseURL()
+	if w.UID > 0 {
+		type userRow struct {
+			Name  string     `json:"name"`
+			Login string     `json:"login"`
+			Email OdooString `json:"email"`
+		}
+		var users []userRow
+		if err := c.Call(ctx, "res.users", "read", map[string]any{
+			"ids":    []int64{w.UID},
+			"fields": []string{"name", "login", "email"},
+		}, &users); err == nil && len(users) > 0 {
+			w.Name = users[0].Name
+			w.Login = users[0].Login
+			w.Email = users[0].Email
+		}
+	}
+	if v, err := c.Version(ctx); err == nil {
+		w.Version = v.Version
+	}
+	return w, nil
 }

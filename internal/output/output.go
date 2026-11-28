@@ -61,14 +61,17 @@ func PrintTable(w io.Writer, headers []string, rows [][]string, noHeaders bool) 
 	}
 	t.Rows(rows...)
 
-	if IsTTY(os.Stdout) && os.Getenv("NO_COLOR") == "" {
-		headerStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("12"))
-		t.StyleFunc(func(row, col int) lipgloss.Style {
-			if row == table.HeaderRow {
-				return headerStyle
-			}
-			return lipgloss.NewStyle()
-		})
+	tty := IsTTY(os.Stdout) && os.Getenv("NO_COLOR") == ""
+	headerStyle := lipgloss.NewStyle().Padding(0, 1)
+	if tty {
+		headerStyle = headerStyle.Bold(true).Foreground(lipgloss.Color("12"))
 	}
+	cellStyle := lipgloss.NewStyle().Padding(0, 1)
+	t.StyleFunc(func(row, col int) lipgloss.Style {
+		if row == table.HeaderRow {
+			return headerStyle
+		}
+		return cellStyle
+	})
 	fmt.Fprintln(w, t.Render())
 }

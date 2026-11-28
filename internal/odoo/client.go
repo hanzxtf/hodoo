@@ -77,6 +77,11 @@ func NewClient(cfg Config) (*Client, error) {
 	}, nil
 }
 
+// BaseURL returns the configured Odoo server base URL.
+func (c *Client) BaseURL() string {
+	return c.cfg.BaseURL
+}
+
 // Call invokes POST /json/2/<model>/<method> and decodes the JSON response into out (if non-nil).
 func (c *Client) Call(ctx context.Context, model, method string, body any, out any) error {
 	if c.cfg.APIKey == "" {

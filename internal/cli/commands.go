@@ -76,7 +76,7 @@ func newVersionCmd(app *App) *cobra.Command {
 			if app.mode() == output.ModeJSON {
 				return output.PrintJSON(os.Stdout, v)
 			}
-			fmt.Println(v.ServerVersion)
+			fmt.Println(v.Version)
 			return nil
 		},
 	}
@@ -98,7 +98,12 @@ func newWhoamiCmd(app *App) *cobra.Command {
 			if app.mode() == output.ModeJSON {
 				return output.PrintJSON(os.Stdout, w)
 			}
-			fmt.Printf("uid=%d tz=%s lang=%s\n", w.UID, w.TZ, w.Lang)
+			fmt.Printf("User:   %s (%s, uid %d)\n", w.Name, w.Login, w.UID)
+			if w.Email != "" {
+				fmt.Printf("Email:  %s\n", w.Email)
+			}
+			fmt.Printf("Server: %s (Odoo %s)\n", w.URL, w.Version)
+			fmt.Printf("Locale: %s (%s)\n", w.TZ, w.Lang)
 			return nil
 		},
 	}
