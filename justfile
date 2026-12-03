@@ -37,7 +37,8 @@ prod-build:
 
 # Install the release binary onto PATH: needs root for /usr/local/bin
 install prefix="/usr/local/bin": prod-build
-    sudo install -D -m 0755 {{ bin }} {{ prefix }}/hodoo
+    sudo install -d -m 0755 {{ prefix }}
+    sudo install -m 0755 {{ bin }} {{ prefix }}/hodoo
     @echo "installed {{ prefix }}/hodoo"
     @{{ prefix }}/hodoo --version
 
